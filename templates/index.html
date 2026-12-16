@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>musicgen-acemusic</title>
+  <style>
+    :root { --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --border:#2a2f3a; --fg:#e6e9ef; --muted:#8b93a3; --accent:#5b8cff; --accent2:#3a5cb0; --ok:#3fb950; --err:#f85149; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--fg); }
+    header { padding:16px 24px; border-bottom:1px solid var(--border); }
+    header h1 { margin:0; font-size:18px; }
+    header p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+    main { max-width:960px; margin:0 auto; padding:24px; }
+    fieldset { border:1px solid var(--border); border-radius:10px; margin:0 0 16px; padding:16px 18px; background:var(--panel); }
+    legend { color:var(--accent); font-weight:600; padding:0 8px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; }
+    .field { flex:1 1 160px; display:flex; flex-direction:column; gap:5px; }
+    .field.full { flex:1 1 100%; }
+    label { color:var(--muted); font-size:12px; }
+    input[type=text], input[type=number], textarea, select {
+      background:var(--panel2); color:var(--fg); border:1px solid var(--border);
+      border-radius:7px; padding:8px 10px; font:inherit; width:100%; }
+    textarea { resize:vertical; min-height:72px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; }
+    input:focus, textarea:focus, select:focus { outline:none; border-color:var(--accent); }
+    .btn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
+    .btn:hover { background:var(--accent2); }
+    .btn.secondary { background:var(--panel2); color:var(--fg); border:1px solid var(--border); }
+    .btn.secondary:hover { border-color:var(--accent); }
+    .btn:disabled { opacity:.5; cursor:not-allowed; }
+    .toolbar { display:flex; gap:10px; align-items:center; justify-content:center; margin:18px 0 4px; }
+    .spinner { width:22px; height:22px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; display:inline-block; animation:spin 0.75s linear infinite; vertical-align:middle; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    details.adv { border:1px solid var(--border); border-radius:10px; padding:0 18px; background:var(--panel); margin:0 0 16px; }
+    details.adv > summary { cursor:pointer; padding:14px 0; font-weight:600; color:var(--muted); }
+    details.adv[open] { padding-bottom:16px; }
+    details.adv .inner { border-top:1px solid var(--border); padding-top:14px; }
+    details.adv fieldset { background:transparent; border:none; margin:0 0 14px; padding:0; }
+    .note { color:var(--muted); font-size:12px; margin-top:6px; }
+    #status { min-height:20px; margin-top:8px; }
+    #status.ok { color:var(--ok); } #status.err { color:var(--err); }
+    #results a { display:block; color:var(--accent); margin:3px 0; word-break:break-all; }
+    .track { margin:10px 0; }
+    .track audio { width:100%; max-width:520px; display:block; }
+    .track .dl, .zip a { display:inline-block; margin-top:6px; }
+    .zip { margin:14px 0; }
+    .cover-row { display:flex; gap:10px; align-items:center; }
+    code { background:var(--panel2); padding:1px 5px; border-radius:4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>musicgen-acemusic</h1>
+  </header>
+  <main>
+    <form id="musicForm">
+      <fieldset>
+        <legend>Song</legend>
+        <div class="row">
+          <div class="field full">
+            <label for="caption">Caption (required)</label>
+            <input type="text" id="caption" name="caption" placeholder="An upbeat synth-pop track with a driving bass line" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field full">
+            <label for="lyrics">Lyrics (optional; [section] tags, empty for instrumental)</label>
+            <textarea id="lyrics" name="lyrics" rows="6" placeholder="[verse]
+Neon lights are calling out my name
+[chorus]
+We run, we run into the night"></textarea>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="bpm">BPM (-1 = model chooses)</label><input type="number" id="bpm" name="bpm" value="-1" /></div>
+          <div class="field"><label for="duration">Duration, s (-1 = model chooses)</label><input type="number" id="duration" name="duration" value="-1" /></div>
+          <div class="field"><label for="keyscale">Key</label><input type="text" id="keyscale" name="keyscale" placeholder="C min" /></div>
+          <div class="field"><label for="timesignature">Metre</label><input type="text" id="timesignature" name="timesignature" placeholder="4/4" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="seed">Seed (-1 = random)</label><input type="number" id="seed" name="seed" value="-1" /></div>
+          <div class="field"><label for="lm_seed">LM seed (-1 = random)</label><input type="number" id="lm_seed" name="lm_seed" value="-1" /></div>
+          <div class="field"><label for="lm_batch_size">LM variations</label><input type="number" id="lm_batch_size" name="lm_batch_size" value="1" min="1" /></div>
+          <div class="field"><label for="synth_batch_size">Render variations</label><input type="number" id="synth_batch_size" name="synth_batch_size" value="1" min="1" /></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cover (from a recording)</legend>
+        <p class="note">Transcribe a recording to an ABC score, then edit the score + add lyrics/caption and generate. Needs the transcriber model.</p>
+        <div class="cover-row">
+          <input type="file" id="coverAudio" accept="audio/*" />
+          <button type="button" class="btn secondary" id="transcribeBtn">Transcribe to score</button>
+        </div>
+        <div class="note" id="transcribeNote"></div>
+      </fieldset>
+
+      <details class="adv"><summary>Advanced controls</summary>
+          <div class="inner">
+            <fieldset>
+              <legend>Rendering</legend>
+              <div class="row">
+                <div class="field"><label for="sampler">Sampler</label>
+                  <select id="sampler" name="sampler">
+                    <option value="ab3">ab3 (15 steps)</option>
+                    <option value="euler">euler (16 steps)</option>
+                  </select></div>
+                <div class="field"><label for="steps">Flow-matching steps (-1 = sampler default)</label><input type="number" id="steps" name="steps" value="-1" /></div>
+                <div class="field"><label for="redo">Redo frames (12/16/32)</label><input type="number" id="redo" name="redo" value="16" /></div>
+                <div class="field"><label for="streaming">Stream while rendering</label>
+                  <select id="streaming" name="streaming"><option value="on">yes</option><option value="off">no (whole song in one pass)</option></select></div>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Score generation</legend>
+              <div class="row">
+                <div class="field"><label for="abc">Have the model write an ABC score</label><input type="checkbox" id="abc" name="abc" value="on" /></div>
+                <div class="field"><label for="output_format">Output format</label>
+                  <select id="output_format" name="output_format">
+                    {% for f in output_formats %}<option value="{{ f }}" {{ 'selected' if f=='wav32' else '' }}>{{ f }}</option>{% endfor %}
+                  </select></div>
+                <div class="field"><label for="mp3_bitrate">MP3 bitrate (kbps)</label><input type="number" id="mp3_bitrate" name="mp3_bitrate" value="128" /></div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Plan sampling</legend>
+              <div class="row">
+                <div class="field"><label for="plan_sampling_temperature">temperature</label><input type="number" step="any" id="plan_sampling_temperature" name="plan_sampling_temperature" /></div>
+                <div class="field"><label for="plan_sampling_top_k">top_k</label><input type="number" id="plan_sampling_top_k" name="plan_sampling_top_k" /></div>
+                <div class="field"><label for="plan_sampling_top_p">top_p</label><input type="number" step="any" id="plan_sampling_top_p" name="plan_sampling_top_p" /></div>
+                <div class="field"><label for="plan_sampling_repetition_penalty">repetition_penalty</label><input type="number" step="any" id="plan_sampling_repetition_penalty" name="plan_sampling_repetition_penalty" /></div>
+                <div class="field"><label for="plan_sampling_penalty_window">penalty_window</label><input type="number" id="plan_sampling_penalty_window" name="plan_sampling_penalty_window" /></div>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>ABC score sampling</legend>
+              <div class="row">
+                <div class="field"><label for="abc_sampling_temperature">temperature</label><input type="number" step="any" id="abc_sampling_temperature" name="abc_sampling_temperature" /></div>
+                <div class="field"><label for="abc_sampling_top_k">top_k</label><input type="number" id="abc_sampling_top_k" name="abc_sampling_top_k" /></div>
+                <div class="field"><label for="abc_sampling_top_p">top_p</label><input type="number" step="any" id="abc_sampling_top_p" name="abc_sampling_top_p" /></div>
+                <div class="field"><label for="abc_sampling_repetition_penalty">repetition_penalty</label><input type="number" step="any" id="abc_sampling_repetition_penalty" name="abc_sampling_repetition_penalty" /></div>
+                <div class="field"><label for="abc_sampling_penalty_window">penalty_window</label><input type="number" id="abc_sampling_penalty_window" name="abc_sampling_penalty_window" /></div>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Music sampling</legend>
+              <div class="row">
+                <div class="field"><label for="music_sampling_temperature">temperature</label><input type="number" step="any" id="music_sampling_temperature" name="music_sampling_temperature" /></div>
+                <div class="field"><label for="music_sampling_top_k">top_k</label><input type="number" id="music_sampling_top_k" name="music_sampling_top_k" /></div>
+                <div class="field"><label for="music_sampling_top_p">top_p</label><input type="number" step="any" id="music_sampling_top_p" name="music_sampling_top_p" /></div>
+                <div class="field"><label for="music_sampling_repetition_penalty">repetition_penalty</label><input type="number" step="any" id="music_sampling_repetition_penalty" name="music_sampling_repetition_penalty" /></div>
+                <div class="field"><label for="music_sampling_penalty_window">penalty_window</label><input type="number" id="music_sampling_penalty_window" name="music_sampling_penalty_window" /></div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Plan / score override (edit what the model wrote)</legend>
+              <div class="row">
+                <div class="field full"><label for="plan">Plan (YAML; replaces the model's plan stage)</label><textarea id="plan" name="plan" placeholder="# bpm: 120&#10;# duration: 120"></textarea></div>
+              </div>
+              <div class="row">
+                <div class="field full"><label for="score">Score (ABC; a cover — paste a transcribed score)</label><textarea id="score" name="score" placeholder="[song]..."></textarea></div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Model paths (leave blank to use server defaults)</legend>
+              <div class="row">
+                <div class="field full"><label for="model_lm">Language model GGUF</label><input type="text" id="model_lm" name="model_lm" value="{{ model_paths.lm }}" /></div>
+              </div>
+              <div class="row">
+                <div class="field full"><label for="model_dit">DiT GGUF</label><input type="text" id="model_dit" name="model_dit" value="{{ model_paths.dit }}" /></div>
+              </div>
+              <div class="row">
+                <div class="field full"><label for="model_decoder">Audio decoder GGUF</label><input type="text" id="model_decoder" name="model_decoder" value="{{ model_paths.decoder }}" /></div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Memory / debug</legend>
+              <div class="row">
+                <div class="field"><label for="low_vram"><input type="checkbox" id="low_vram" name="low_vram" value="on" /> --low-vram (one model in VRAM at a time)</label></div>
+                <div class="field"><label for="no_fa"><input type="checkbox" id="no_fa" name="no_fa" value="on" /> disable flash attention</label></div>
+                <div class="field"><label for="clamp_fp16"><input type="checkbox" id="clamp_fp16" name="clamp_fp16" value="on" /> clamp F16 attention read</label></div>
+              </div>
+            </fieldset>
+          </div>
+        </details>
+
+      <div class="toolbar">
+        <button type="submit" class="btn" id="genBtn">Generate</button>
+        <span class="spinner" id="spinner" style="display:none" aria-label="Generating"></span>
+      </div>
+
+      <div id="status"></div>
+      <div id="results"></div>
+    </form>
+  </main>
+
+  <script>
+    const form = document.getElementById('musicForm');
+    const statusEl = document.getElementById('status');
+    const resultsEl = document.getElementById('results');
+    const spinner = document.getElementById('spinner');
+
+    function setStatus(msg, kind) {
+      statusEl.textContent = msg;
+      statusEl.className = kind || '';
+    }
+
+    // Collect the whole form into a flat dict the backend reads.
+    function collectForm() {
+      const fd = new FormData(form);
+      const out = {};
+      for (const [k, v] of fd.entries()) out[k] = v;
+      return out;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      resultsEl.innerHTML = '';
+      statusEl.textContent = '';
+      spinner.style.display = 'inline-block';
+      document.getElementById('genBtn').disabled = true;
+      try {
+        const resp = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(collectForm())
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.status === 'error') {
+          spinner.style.display = 'none';
+          setStatus((data.message || 'Generation failed') + (data.details ? '\n' + data.details : ''), 'err');
+        } else {
+          spinner.style.display = 'none';
+          setStatus('Done. Preview below, then download:', 'ok');
+          let html = '';
+          const tracks = data.wav_url || [];
+          tracks.forEach((u, i) => {
+            html += `<div class="track">`;
+            html += `<audio controls preload="none" src="${u}"></audio>`;
+            html += `<a class="dl" href="${u}" download>⬇ download${tracks.length > 1 ? ' track ' + (i + 1) : ''}</a>`;
+            html += `</div>`;
+          });
+          html += `<div class="zip"><a href="${data.download_url}">⬇ zip of all outputs + replay json</a></div>`;
+          resultsEl.innerHTML = html;
+        }
+      } catch (err) {
+        setStatus('Request failed: ' + err, 'err');
+      } finally {
+        spinner.style.display = 'none';
+        document.getElementById('genBtn').disabled = false;
+      }
+    });
+
+    document.getElementById('transcribeBtn').addEventListener('click', async () => {
+      const input = document.getElementById('coverAudio');
+      const note = document.getElementById('transcribeNote');
+      if (!input.files.length) { note.textContent = 'Pick an audio file first.'; return; }
+      note.textContent = 'Transcribing…';
+      const fd = new FormData();
+      fd.append('audio', input.files[0]);
+      try {
+        const resp = await fetch('/transcribe', { method: 'POST', body: fd });
+        const data = await resp.json();
+        if (!resp.ok || data.status === 'error') { note.textContent = (data.message || 'transcribe failed') + (data.details ? '\n'+data.details : ''); return; }
+        document.getElementById('score').value = data.score || '';
+        note.textContent = 'Score loaded into the score field. Edit it, add lyrics/caption, then Generate.';
+      } catch (err) { note.textContent = 'Transcribe failed: ' + err; }
+    });
+  </script>
+</body>
+</html>
