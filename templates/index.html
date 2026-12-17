@@ -240,7 +240,7 @@ We run, we run into the night"></textarea>
           const tracks = data.wav_url || [];
           tracks.forEach((u, i) => {
             html += `<div class="track">`;
-            html += `<audio controls preload="none" src="${u}"></audio>`;
+            html += `<audio controls preload="metadata" src="${u}"></audio>`;
             html += `<a class="dl" href="${u}" download>⬇ download${tracks.length > 1 ? ' track ' + (i + 1) : ''}</a>`;
             html += `</div>`;
           });
