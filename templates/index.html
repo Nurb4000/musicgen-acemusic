@@ -189,6 +189,8 @@ We run, we run into the night"></textarea>
         </details>
 
       <div class="toolbar">
+        <button type="button" class="btn secondary" id="exportJsonBtn">Export JSON</button>
+        <button type="button" class="btn secondary" id="importJsonBtn">Import JSON</button>
         <button type="submit" class="btn" id="genBtn">Generate</button>
         <span class="spinner" id="spinner" style="display:none" aria-label="Generating"></span>
       </div>
@@ -216,6 +218,69 @@ We run, we run into the night"></textarea>
       for (const [k, v] of fd.entries()) out[k] = v;
       return out;
     }
+
+    // Export the current request as a downloadable JSON file so a prompt can be
+    // saved or shared, then re-imported later.
+    function exportJson() {
+      const payload = collectForm();
+      const json = JSON.stringify(payload, null, 2);
+      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const filename = `acemusic_prompt_${stamp}.json`;
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      setStatus('Exported ' + filename, 'ok');
+    }
+
+    // Import a JSON file and populate the form fields it contains.
+    function importJson() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json,application/json';
+      input.style.display = 'none';
+      input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const data = JSON.parse(event.target.result);
+            let n = 0;
+            for (const [key, value] of Object.entries(data)) {
+              const el = document.getElementById(key);
+              if (!el) continue;
+              if (el.type === 'checkbox') {
+                el.checked = isTruthy(value);
+              } else {
+                el.value = String(value);
+              }
+              n++;
+            }
+            setStatus('Imported ' + n + ' field(s) from ' + file.name, 'ok');
+          } catch (err) {
+            setStatus('Invalid JSON: ' + err.message, 'err');
+          }
+        };
+        reader.readAsText(file);
+      };
+      document.body.appendChild(input);
+      input.click();
+      document.body.removeChild(input);
+    }
+
+    // on/1/true (and boolean true) count as checked; anything else unchecked.
+    function isTruthy(v) {
+      return v === true || v === 'on' || v === '1' || v === 'true';
+    }
+
+    document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+    document.getElementById('importJsonBtn').addEventListener('click', importJson);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
