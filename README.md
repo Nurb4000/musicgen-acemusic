@@ -81,7 +81,8 @@ vars above or the per-request overrides in Advanced > Model paths.
 
   A couple of screenshots
 
-  <img width="1083" height="771" alt="image" src="https://github.com/user-attachments/assets/8fc60749-4403-4296-942d-84e5a81d6507" />
+  <img width="994" height="717" alt="image" src="https://github.com/user-attachments/assets/b744851e-ab25-4047-ba1b-f55a72d26274" />
+
   <img width="698" height="909" alt="image" src="https://github.com/user-attachments/assets/5c1893c8-cd0c-4e4e-a460-f74892f09cc9" />
 
 
