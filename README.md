@@ -79,6 +79,7 @@ vars above or the per-request overrides in Advanced > Model paths.
 - `GET  /props` — active model paths + output formats.
 
 
+<img width="751" height="828" alt="image" src="https://github.com/user-attachments/assets/2972d820-0dcb-4100-b16c-5b68ba95245e" />
 
 
 
