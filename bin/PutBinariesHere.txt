@@ -1,0 +1,12 @@
+Put the acemusic.cpp binaries here (copied from the build directory):
+
+    am-synth
+    am-transcribe
+    neural-codec        (optional; VAE encode/decode)
+
+Build acemusic.cpp, then copy the built tools into this folder, e.g.:
+
+    cp /path/to/acemusic.cpp/build/am-synth      ./bin/
+    cp /path/to/acemusic.cpp/build/am-transcribe ./bin/
+
+app.py finds them at config.BIN_DIR / "am-synth" etc.
