@@ -183,6 +183,8 @@ We run, we run into the night"></textarea>
                 <div class="field"><label for="low_vram"><input type="checkbox" id="low_vram" name="low_vram" value="on" /> --low-vram (one model in VRAM at a time)</label></div>
                 <div class="field"><label for="no_fa"><input type="checkbox" id="no_fa" name="no_fa" value="on" /> disable flash attention</label></div>
                 <div class="field"><label for="clamp_fp16"><input type="checkbox" id="clamp_fp16" name="clamp_fp16" value="on" /> clamp F16 attention read</label></div>
+                <div class="field"><label for="disable_cuda_graphs"><input type="checkbox" id="disable_cuda_graphs" name="disable_cuda_graphs" value="on" /> disable CUDA graphs (fix Orin cublasGemmEx launch fail / hangs)</label></div>
+                <div class="field"><label for="cublas_compute_f32"><input type="checkbox" id="cublas_compute_f32" name="cublas_compute_f32" value="on" /> force F32 cublas compute (avoid tensor-op launch fail)</label></div>
               </div>
             </fieldset>
           </div>

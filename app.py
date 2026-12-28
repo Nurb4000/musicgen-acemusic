@@ -22,6 +22,7 @@ Routes:
 """
 import json
 import logging
+import os
 import subprocess
 import uuid
 from datetime import datetime
@@ -182,6 +183,12 @@ def build_request(form):
         "low_vram": form.get("low_vram") == "on",
         "no_fa": form.get("no_fa") == "on",
         "clamp_fp16": form.get("clamp_fp16") == "on",
+        # CUDA backend knobs (ggml-cuda reads these as env vars, not CLI flags).
+        # disable_cuda_graphs targets the intermittent "cublasGemmEx ... failed to
+        # launch" crash + hour-long hangs on Jetson Orin (sm_87); cublas_compute_f32
+        # forces the non-tensor-op cublasSgemm path as an alternative.
+        "disable_cuda_graphs": form.get("disable_cuda_graphs") == "on",
+        "cublas_compute_f32": form.get("cublas_compute_f32") == "on",
     }
     # Per-request model overrides (Advanced). Empty string -> fall back to config.
     for cfg_name, form_key in (("lm", "model_lm"), ("dit", "model_dit"),
@@ -218,7 +225,16 @@ def run_am_synth(req, base, out_fmt, opts):
     if opts.get("clamp_fp16"):
         cmd.append("--clamp-fp16")
 
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    # Forward ggml-cuda env knobs to am-synth. These are read at backend init
+    # inside the native binary, so they must go in the subprocess environment
+    # (not on the CLI). Inherit the Flask process's env and add only what's set.
+    env = dict(os.environ)
+    if opts.get("disable_cuda_graphs"):
+        env["GGML_CUDA_DISABLE_GRAPHS"] = "1"
+    if opts.get("cublas_compute_f32"):
+        env["GGML_CUDA_CUBLAS_COMPUTE_TYPE"] = "f32"
+
+    proc = subprocess.run(cmd, capture_output=True, text=True, env=env)
     # am-synth writes <base>.<ext> (and <base>NN.<ext> per batch track) plus a
     # replay json at the same <base>.json path it was given as --request (it
     # overwrites the request with the replay), so keep every <base>*.json.

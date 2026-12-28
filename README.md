@@ -16,7 +16,8 @@ It drives acemusic's CLI:
 - **Advanced (collapsed):** sampler (ab3/euler), flow-matching steps, redo,
   streaming mode, output format / MP3 bitrate, the three per-stage sampling
   recipes (plan / ABC / music), the plan & score override editors, model-path
-  overrides, and low-vram / flash-attention / F16-clamp toggles.
+  overrides, and low-vram / flash-attention / F16-clamp toggles, plus two CUDA
+  backend knobs for unstable GPUs (below).
 
 Covers: upload a recording → `am-transcribe` produces an ABC score → paste it
 into the score field with new lyrics/caption → generate. This is a
@@ -69,6 +70,31 @@ musicgen-acemusic -f` show — so a missing model or failed synthesis surfaces t
 
 Point the model paths at whatever GGUFs that machine has — either via the env
 vars above or the per-request overrides in Advanced > Model paths.
+
+## GPU / backend knobs
+
+Two Advanced toggles control how `am-synth` uses the GPU. They are read inside
+the acemusic.cpp backend at startup, so this interface exposes them as GUI
+toggles that set environment variables for the `am-synth` process (not CLI
+flags):
+
+- **disable CUDA graphs** — sets `GGML_CUDA_DISABLE_GRAPHS=1`. Use this if you
+  get intermittent failures such as `cublasGemmEx ... the function failed to
+  launch on the GPU`, or if a run starts and never finishes. It uses direct
+  kernel launches instead of a captured graph, so a generation will take
+  somewhat longer.
+- **force F32 cublas compute** — sets `GGML_CUDA_CUBLAS_COMPUTE_TYPE=f32`. An
+  alternative that keeps CUDA graphs enabled but routes the matmuls to the
+  non-tensor-op FP32 path. Use this if you want to keep graphs for speed; it
+  trades a little numeric precision for launch stability.
+
+These were added for Jetson Orin (compute capability 8.7), where the bundled
+cuBLAS can pick a tensor-op kernel that exceeds the backend's fixed 4 MB
+workspace for certain sequence lengths, causing the intermittent launch failure
+above. On stable desktop GPUs neither toggle is needed — leave both unchecked
+for maximum speed and quality. If neither helps on a given machine, the issue
+is in acemusic.cpp itself (its fixed workspace), which this interface cannot
+change.
 
 ## API
 
